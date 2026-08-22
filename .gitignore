@@ -61,12 +61,9 @@ fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output
 .DS_Store
+
+# Agent tooling — installed skills and runtime state, not source
 /.claude
 /.specify
-/.agents/skills/audit-xcode-security-settings
-/.agents/skills/c-bounds-safety
-/.agents/skills/swiftui-specialist
-/.agents/skills/swiftui-whats-new-27
-/.agents/skills/uikit-app-modernization
-/.agents/skills/device-interaction
-/.agents/skills/test-modernizer
+/.agents/
+.akios/
