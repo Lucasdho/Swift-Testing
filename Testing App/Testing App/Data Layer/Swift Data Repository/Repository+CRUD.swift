@@ -10,9 +10,7 @@ import SwiftData
 /// Default implementations of all ``SwifDataRepository`` CRUD operations backed by the shared ``PersistenceStack``.
 extension SwifDataRepository {
     public func add(_ model: Model) throws {
-            guard let context = persistenceStack.context else {
-                throw DataLayerError.invalidModelType
-            }
+            let context = persistenceStack.context
             context.insert(model)
             do {
                 try context.save()
@@ -21,9 +19,7 @@ extension SwifDataRepository {
             }
         }
         public func fetchAll() throws -> Set<Model> {
-            guard let context = persistenceStack.context else {
-                throw DataLayerError.invalidModelType
-            }
+            let context = persistenceStack.context
             do {
                 let results = try context.fetch(FetchDescriptor<Model>())
                 return Set(results)
@@ -45,9 +41,7 @@ extension SwifDataRepository {
             }
         }
         public func delete(_ model: Model) throws {
-            guard let context = persistenceStack.context else {
-                throw DataLayerError.invalidModelType
-            }
+            let context = persistenceStack.context
             context.delete(model)
             do {
                 try context.save()
@@ -56,9 +50,7 @@ extension SwifDataRepository {
             }
         }
         public func deleteAll(_ modelType: Model.Type) throws {
-            guard let context = persistenceStack.context else {
-                throw DataLayerError.invalidModelType
-            }
+            let context = persistenceStack.context
             do {
                 let fetchDescriptor = FetchDescriptor<Model>()
                 let results = try context.fetch(fetchDescriptor)

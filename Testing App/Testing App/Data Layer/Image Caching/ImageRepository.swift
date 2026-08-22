@@ -14,8 +14,6 @@ final class ImageRepository: StoreRepository<ImageModel> {
 
     /// Fetches the cached image whose `id` matches the given URL string, or `nil` if not found.
     func fetchImage(byID id: String) -> ImageModel? {
-        guard let context = persistenceStack.context else { return nil }
-
         // Matches the model's `id` property against the given string.
         let predicate = #Predicate<ImageModel> { model in
             model.id == id
@@ -24,7 +22,7 @@ final class ImageRepository: StoreRepository<ImageModel> {
         let descriptor = FetchDescriptor<ImageModel>(predicate: predicate)
 
         do {
-            let results = try context.fetch(descriptor)
+            let results = try persistenceStack.context.fetch(descriptor)
             return results.first
         } catch {
             print("[ImageRepository] fetchImage(byID: \(id)) failed: \(error)")

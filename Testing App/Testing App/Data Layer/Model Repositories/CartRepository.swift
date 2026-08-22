@@ -21,7 +21,7 @@ final class CartRepository: StoreRepository<CartItem> {
         }
         if let existing {
             existing.quantity += 1
-            try persistenceStack.context?.save()
+            try persistenceStack.context.save()
         } else {
             let item: CartItem
             switch product {
@@ -46,6 +46,6 @@ final class CartRepository: StoreRepository<CartItem> {
 
     /// Persists any pending in-memory changes (e.g. after a quantity increment).
     func save() throws {
-        try persistenceStack.context?.save()
+        try persistenceStack.context.save()
     }
 }

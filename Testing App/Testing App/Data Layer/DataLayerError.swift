@@ -10,6 +10,9 @@ import Foundation
 /// Errors specific to the data layer.
 public enum DataLayerError: Error, LocalizedError {
 
+    /// The persistent store could not be opened.
+    case storeUnavailable(Error)
+
     /// Failure to add the model.
     case addFailed(Error)
 
@@ -40,6 +43,8 @@ public enum DataLayerError: Error, LocalizedError {
     /// Provides a localized description for the error.
     public var errorDescription: String? {
         switch self {
+        case .storeUnavailable(let error):
+            return "Failed to open the persistent store: \(error.localizedDescription)"
         case .addFailed(let error):
             return "Failed to add the model: \(error.localizedDescription)"
         case .fetchFailed(let error):
