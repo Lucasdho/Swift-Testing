@@ -19,9 +19,8 @@ open class StoreRepository<Model: PersistentModel>: SwifDataRepository {
 
     /// Initializes a new instance of `StoreRepository`.
     ///
-    /// - Parameter stack: An instance of PersistenceStack.
-    /// - Throws: An error if the persistence stack initialization fails.
-    public init(stack: PersistenceStack) throws {
+    /// - Parameter stack: An already-open persistence stack.
+    public init(stack: PersistenceStack) {
         self.persistenceStack = stack
     }
 

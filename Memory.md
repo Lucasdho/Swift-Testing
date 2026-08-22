@@ -32,3 +32,29 @@ Three-branch `@ViewBuilder` — no outer container enforces a ratio on a loaded 
 
 ### Decision
 Do not re-introduce a forced outer aspect ratio on the image branch. If uniform card heights are ever wanted, revisit the overlay approach deliberately as a design choice, not as a layout fix.
+
+---
+
+## Store initialisation — DataStoreService owns the lifecycle
+
+**Date:** 2026-08-22
+**Files touched:** `PersistenceStack.swift`, `DataStoreService.swift` (new), `DIContainer.swift`, `Testing_AppApp.swift`, `Repository+CRUD.swift`, `StoreRepository.swift`, `EngagementRepository.swift`, `ImageRepository.swift`, `ImageCaching.swift`, `CartView.swift`, `Testing_AppTests.swift`
+
+### What changed
+
+Modelled on the `Developer/Ifoot` stack. Three rules now hold:
+
+1. **`PersistenceStack.container`/`context` are non-Optional.** The init throws instead of storing `nil`. Holding a stack proves the store is open, so no call site branches on a nil context and `try context?.save()` — which silently no-opped on a dead stack — is gone.
+2. **`DataStoreService` is the only place that opens a store.** It resolves the store URL, runs the schema-version guard, wipes-and-retries once, seeds when empty, and returns a `DIContainer`. `inMemory()` / `inMemorySeeded()` are the test and preview doors.
+3. **`DIContainer.init(stack:)` is non-throwing.** It is a passive holder of already-valid dependencies; it never constructs a stack. `StoreRepository.init(stack:)` lost its unused `throws` for the same reason.
+
+Store files are wiped by URL including `-shm`/`-wal` companions (`PersistenceStack.wipeStoreFiles(at:)`), not by prefix-scanning Application Support.
+
+### Rejected
+
+- `try!` in the release composition root with a fatal second attempt — replaced by a throwing path and a `Result`-backed `StoreUnavailableView` with retry at the app entry.
+- iFoot's own `isStoredInMemoryOnly || storeURL == nil → memory` fallback: a nil URL silently producing a throwaway store is a production hazard. Here in-memory vs on-disk is chosen by *which initialiser you call*.
+- iFoot's `catch { print(error) }` at the router — the launch failure is surfaced in the UI instead.
+
+### Decision
+Do not reintroduce optional `container`/`context`, and do not construct a `PersistenceStack` outside `DataStoreService`.

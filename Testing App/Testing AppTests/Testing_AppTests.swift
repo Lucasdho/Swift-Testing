@@ -77,8 +77,8 @@ struct PaintingRepositoryTests {
     let repo: PaintingRepository
 
     init() throws {
-        stack = try PersistenceStack(modelTypes: allModelTypes, isMemoryOnly: true)
-        repo = try PaintingRepository(stack: stack)
+        stack = try PersistenceStack(modelTypes: allModelTypes)
+        repo = PaintingRepository(stack: stack)
     }
 
     @Test func fetchAllReturnsInsertedPaintings() throws {
@@ -99,14 +99,14 @@ struct CartRepositoryTests {
     let cartRepo: CartRepository
 
     init() throws {
-        stack = try PersistenceStack(modelTypes: allModelTypes, isMemoryOnly: true)
-        cartRepo = try CartRepository(stack: stack)
+        stack = try PersistenceStack(modelTypes: allModelTypes)
+        cartRepo = CartRepository(stack: stack)
     }
 
     @Test func addOrIncrementCreatesNewItemWithQuantityOne() throws {
         let painting = Painting(name: "X", price: 50, medium: "Oil", dimensions: "10x10", artist: "Y")
-        stack.context?.insert(painting)
-        try stack.context?.save()
+        stack.context.insert(painting)
+        try stack.context.save()
 
         try cartRepo.addOrIncrement(painting)
 
@@ -118,8 +118,8 @@ struct CartRepositoryTests {
 
     @Test func addOrIncrementIncrementsExistingItem() throws {
         let painting = Painting(name: "X", price: 50, medium: "Oil", dimensions: "10x10", artist: "Y")
-        stack.context?.insert(painting)
-        try stack.context?.save()
+        stack.context.insert(painting)
+        try stack.context.save()
 
         try cartRepo.addOrIncrement(painting)
         try cartRepo.addOrIncrement(painting)
@@ -133,9 +133,9 @@ struct CartRepositoryTests {
     @Test func totalPriceIsCorrect() throws {
         let p1 = Painting(name: "A", price: 100, medium: "Oil", dimensions: "10x10", artist: "X")
         let cl = Cloth(name: "B", price: 50, clothingSize: "M", condition: .new)
-        stack.context?.insert(p1)
-        stack.context?.insert(cl)
-        try stack.context?.save()
+        stack.context.insert(p1)
+        stack.context.insert(cl)
+        try stack.context.save()
 
         try cartRepo.addOrIncrement(p1)
         try cartRepo.addOrIncrement(cl)
@@ -147,8 +147,8 @@ struct CartRepositoryTests {
 
     @Test func cartItemProductReturnsNonNilOptional() throws {
         let sculpture = Sculpture(name: "X", price: 50, material: "Bronze", dimensions: "H 10 cm", artist: "Y")
-        stack.context?.insert(sculpture)
-        try stack.context?.save()
+        stack.context.insert(sculpture)
+        try stack.context.save()
 
         try cartRepo.addOrIncrement(sculpture)
         let item = try #require(try cartRepo.fetchAll().first)
@@ -195,8 +195,8 @@ struct EngagementRepositoryTests {
     let repo: EngagementRepository
 
     init() throws {
-        stack = try PersistenceStack(modelTypes: allModelTypes, isMemoryOnly: true)
-        repo = try EngagementRepository(stack: stack)
+        stack = try PersistenceStack(modelTypes: allModelTypes)
+        repo = EngagementRepository(stack: stack)
     }
 
     @Test func recordViewIncrementsViewCount() throws {

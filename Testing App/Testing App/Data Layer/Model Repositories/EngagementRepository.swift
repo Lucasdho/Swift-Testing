@@ -5,11 +5,8 @@ import Foundation
 final class EngagementRepository {
     private let context: ModelContext
 
-    init(stack: PersistenceStack) throws {
-        guard let context = stack.context else {
-            throw DataLayerError.addFailed(NSError(domain: "EngagementRepository", code: 0))
-        }
-        self.context = context
+    init(stack: PersistenceStack) {
+        self.context = stack.context
     }
 
     func recordView(productId: String) throws {

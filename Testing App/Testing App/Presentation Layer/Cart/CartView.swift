@@ -130,19 +130,18 @@ struct CartView: View {
 // MARK: - Previews
 
 #Preview("With items") {
-    let stack = try? PersistenceStack(modelTypes: DIContainer.allModelTypes, isMemoryOnly: true)
-    let repo = stack.flatMap { try? CartRepository(stack: $0) }
+    let stack = try? PersistenceStack(modelTypes: DIContainer.allModelTypes)
     let _ = {
-        guard let ctx = stack?.context else { return }
-        CartItem.mockCart.forEach { ctx.insert($0) }
-        try? ctx.save()
+        guard let stack else { return }
+        CartItem.mockCart.forEach { stack.context.insert($0) }
+        try? stack.context.save()
     }()
 
-    if let stack, let repo, let container = stack.container {
+    if let stack {
         NavigationStack {
-            CartView(repository: repo)
+            CartView(repository: CartRepository(stack: stack))
         }
-        .modelContainer(container)
+        .modelContainer(stack.container)
     } else {
         ContentUnavailableView(
             "Preview unavailable",
@@ -152,14 +151,13 @@ struct CartView: View {
 }
 
 #Preview("Empty cart") {
-    let stack = try? PersistenceStack(modelTypes: DIContainer.allModelTypes, isMemoryOnly: true)
-    let repo = stack.flatMap { try? CartRepository(stack: $0) }
+    let stack = try? PersistenceStack(modelTypes: DIContainer.allModelTypes)
 
-    if let stack, let repo, let container = stack.container {
+    if let stack {
         NavigationStack {
-            CartView(repository: repo)
+            CartView(repository: CartRepository(stack: stack))
         }
-        .modelContainer(container)
+        .modelContainer(stack.container)
     } else {
         ContentUnavailableView(
             "Preview unavailable",

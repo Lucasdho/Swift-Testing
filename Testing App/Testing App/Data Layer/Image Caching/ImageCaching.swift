@@ -35,7 +35,11 @@ actor ImageCaching {
 
         Task { @MainActor in
             do {
-                self.imageRepository = try .init(stack: .init(modelTypes: [ImageModel.self], isMemoryOnly: false, storeName: "image-cache"))
+                let stack = try PersistenceStack(
+                    modelTypes: [ImageModel.self],
+                    storeURL: PersistenceStack.storeURL(named: "image-cache")
+                )
+                self.imageRepository = ImageRepository(stack: stack)
             } catch {
                 print(error)
             }

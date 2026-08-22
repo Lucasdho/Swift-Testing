@@ -8,41 +8,66 @@
 import SwiftData
 import Foundation
 
-/// Persistence stack responsible for configuring and managing the model container and context.
+/// Owns one `ModelContainer` and its main `ModelContext`.
+///
+/// Both are **non-optional by construction**: the initialiser throws when SwiftData cannot open
+/// the store, so holding a `PersistenceStack` is proof that the store is open. Nothing downstream
+/// branches on a nil context, and no write can silently degrade into a no-op.
+///
+/// In-memory versus on-disk is chosen by *which initialiser you call*, not by a flag — a
+/// production caller cannot accidentally end up with a throwaway store.
 @MainActor
-public class PersistenceStack {
+public final class PersistenceStack {
 
-    /// The model container used to manage persistent data types.
-    public let container: ModelContainer?
+    /// The container backing this stack. Pass to `.modelContainer()` so `@Query` reads the
+    /// same store the repositories write to.
+    public let container: ModelContainer
 
-    /// The main context used for persistence operations.
-    public let context: ModelContext?
+    /// The main-actor context every repository writes through.
+    public let context: ModelContext
 
-    /// The array of persistent model types that will be managed.
-    private let modelTypes: [any PersistentModel.Type]
+    /// Opens the on-disk store at `storeURL`, creating it if absent.
+    /// - Throws: ``DataLayerError/storeUnavailable(_:)`` when SwiftData cannot open the store.
+    public convenience init(modelTypes: [any PersistentModel.Type], storeURL: URL) throws {
+        try self.init(schema: Schema(modelTypes), storeURL: storeURL)
+    }
 
-    /// Initializes a new instance of `PersistenceStack`.
-    ///
-    /// - Parameters:
-    ///   - modelTypes: Array of persistent model types to be managed.
-    ///   - isMemoryOnly: Indicates whether the data should be stored in memory only.
-    /// - Throws: An error if the initialization fails.
-    public init(modelTypes: [any PersistentModel.Type], isMemoryOnly: Bool, storeName: String? = nil) throws {
-        self.modelTypes = modelTypes
-        let schema = Schema(modelTypes)
-        let configuration: ModelConfiguration
-        if let storeName, !isMemoryOnly,
-           let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
-            let url = base.appendingPathComponent("\(storeName).store")
-            configuration = ModelConfiguration(schema: schema, url: url)
+    /// Opens a store that exists only in memory — previews and tests.
+    /// - Throws: ``DataLayerError/storeUnavailable(_:)`` when the schema itself is invalid.
+    public convenience init(modelTypes: [any PersistentModel.Type]) throws {
+        try self.init(schema: Schema(modelTypes), storeURL: nil)
+    }
+
+    private init(schema: Schema, storeURL: URL?) throws {
+        let configuration = if let storeURL {
+            ModelConfiguration(schema: schema, url: storeURL)
         } else {
-            configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: isMemoryOnly)
+            ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
         }
         do {
-            self.container = try ModelContainer(for: schema, configurations: [configuration])
-            self.context = container?.mainContext
+            container = try ModelContainer(for: schema, configurations: [configuration])
         } catch {
-            throw DataLayerError.addFailed(error)
+            throw DataLayerError.storeUnavailable(error)
+        }
+        context = container.mainContext
+    }
+
+    /// Application Support URL for a named store. Naming the store explicitly is what makes
+    /// ``wipeStoreFiles(at:)`` able to delete exactly one store and nothing else.
+    public static func storeURL(named name: String) -> URL {
+        let base = FileManager.default
+            .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        return base.appending(path: "\(name).store")
+    }
+
+    /// Deletes a store together with its `-shm` and `-wal` companions.
+    /// Leaving the companions behind is what makes a "reset" store reopen just as broken.
+    public static func wipeStoreFiles(at url: URL) {
+        let fileManager = FileManager.default
+        let path = url.path
+        for filePath in [path, path + "-shm", path + "-wal"] where fileManager.fileExists(atPath: filePath) {
+            try? fileManager.removeItem(atPath: filePath)
         }
     }
 }
